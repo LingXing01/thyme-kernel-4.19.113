@@ -1,12 +1,14 @@
-# Xiaomi 10S (`thyme`) Kernel 4.19.113 — LingXing HyperOS 4
+# Xiaomi 10S (	hyme) — Kernel 4.19.113 (LingXing HyperOS 4)
 
-Modified official Linux **4.19.113** kernel source for **Xiaomi 10S (`thyme` / `M2102J2SC`)** running HyperOS 4 (Android 17, `Enforcing`).
+[English](README.md) | [中文说明](README_zh.md)
+
+Modified official Linux **4.19.113** kernel source for **Xiaomi 10S (	hyme / M2102J2SC)** running HyperOS 4 (Android 17, Enforcing).
 
 ## Branches
 | Branch | Description |
 |---|---|
-| `main` | Common baseline (`none` / Magisk / FolkPatch) |
-| `sukisu-nova` | **SukiSU-Nova #57** + **SUSFS v2.4.0** (includes `ksu_handle_sys_read` & `sucompat` user-pointer hooks) |
+| `main` | Common baseline (No Root / Magisk / FolkPatch) |
+| `sukisu-nova` | **SukiSU-Nova #57** + **SUSFS v2.4.0** (includes `ksu_handle_sys_read` and allowlisted `sucompat` user-pointer hooks) |
 | `resukisu` | **ReSukiSU v4.2.0-rc1** (manual hooks) |
 | `kernelsu` | **KernelSU v3.3.1** |
 
