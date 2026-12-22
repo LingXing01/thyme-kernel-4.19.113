@@ -183,7 +183,7 @@ void ksu_run_in_init_if_possible(void (*callback)(void *), void *data)
     tw->data = data;
     tw->cb.func = ksu_task_work_dispatcher;
 
-    if (task_work_add(tsk, &tw->cb, true)) {
+    if (task_work_add(tsk, &tw->cb, TWA_RESUME)) {
         kfree(tw);
         pr_warn("ksu run in init add task_work failed\n");
     }

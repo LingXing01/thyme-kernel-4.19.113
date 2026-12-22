@@ -3,10 +3,8 @@
 #include <linux/fs.h>
 #include <linux/namei.h>
 #include <linux/fsnotify_backend.h>
-#include <linux/sched.h>
 #include <linux/slab.h>
 #include <linux/rculist.h>
-#include <linux/task_work.h>
 #include <linux/version.h>
 #include "klog.h" // IWYU pragma: keep
 #include "manager/throne_tracker.h"
@@ -23,37 +21,6 @@ struct watch_dir {
 
 static struct fsnotify_group *g;
 
-static void ksu_track_throne_tw_func(struct callback_head *cb)
-{
-    kfree(cb);
-    // Runs after exit_fs() if the task is exiting; path lookups would oops
-    if (current->flags & PF_EXITING)
-        return;
-    track_throne(false);
-}
-
-// Never scan from the fsnotify handler: fsnotify_mark_srcu and the rename's dir
-// locks would be held for the whole scan. Defer with task_work, not a kthread
-// or kworker: the scan must finish before the rename returns, or the manager
-// can be opened before it is crowned, and it must run in the renamer's
-// (Android's) namespaces, which differ from init_task's on WSA/Waydroid.
-static void ksu_defer_track_throne(void)
-{
-    struct callback_head *cb;
-
-    if (!(current->flags & PF_KTHREAD)) {
-        cb = kzalloc(sizeof(*cb), GFP_KERNEL);
-        if (cb) {
-            cb->func = ksu_track_throne_tw_func;
-            if (!task_work_add(current, cb, true))
-                return;
-            kfree(cb);
-        }
-    }
-    pr_warn("defer track_throne failed, run it inline\n");
-    track_throne(false);
-}
-
 static int ksu_handle_inode_event(struct fsnotify_mark *mark, u32 mask, struct inode *inode, struct inode *dir,
                                   const struct qstr *file_name, u32 cookie)
 {
@@ -63,26 +30,13 @@ static int ksu_handle_inode_event(struct fsnotify_mark *mark, u32 mask, struct i
         return 0;
     if (file_name->len == 13 && !memcmp(file_name->name, "packages.list", 13)) {
         pr_info("packages.list detected: %d\n", mask);
-        ksu_defer_track_throne();
+        track_throne(0);
     }
     return 0;
 }
 
-static int ksu_fsnotify_handle_event(struct fsnotify_group *group, struct inode *inode,
-                                     u32 mask, const void *data, int data_type,
-                                     const unsigned char *file_name, u32 cookie,
-                                     struct fsnotify_iter_info *iter_info)
-{
-    struct qstr q;
-    if (!file_name)
-        return 0;
-    q.name = file_name;
-    q.len = strlen(file_name);
-    return ksu_handle_inode_event(NULL, mask, inode, NULL, &q, cookie);
-}
-
 static const struct fsnotify_ops ksu_ops = {
-    .handle_event = ksu_fsnotify_handle_event,
+    .handle_inode_event = ksu_handle_inode_event,
 };
 
 static int add_mark_on_inode(struct inode *inode, u32 mask, struct fsnotify_mark **out)
@@ -158,7 +112,7 @@ int ksu_observer_init(void)
         return PTR_ERR(g);
 
     ret = watch_one_dir(&g_watch);
-    pr_info("observer init done\n");
+    pr_info("%s done.\n", __func__);
     return 0;
 }
 
@@ -166,5 +120,5 @@ void __exit ksu_observer_exit(void)
 {
     unwatch_one_dir(&g_watch);
     fsnotify_put_group(g);
-    pr_info("observer exit done\n");
+    pr_info("%s: done.\n", __func__);
 }

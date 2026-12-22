@@ -217,11 +217,6 @@ void __init ksu_syscall_hook_init(void)
 
     ksu_dispatcher_nr = ni_slot;
     ksu_syscall_table_hook(ksu_dispatcher_nr, (syscall_fn_t)ksu_syscall_dispatcher, NULL);
-    if (READ_ONCE(ksu_syscall_table[ksu_dispatcher_nr]) != (syscall_fn_t)ksu_syscall_dispatcher) {
-        pr_err("dispatcher patch check failed; disabling syscall redirection\n");
-        ksu_dispatcher_nr = -1;
-        return;
-    }
     pr_info("dispatcher installed at slot %d\n", ksu_dispatcher_nr);
 }
 

@@ -209,16 +209,7 @@ static struct cred *susfs_switch_to_ksu_domain(void) {
 	setup_selinux("u:r:ksu:s0", cred);
 	commit_creds(cred);
 
-#ifdef CONFIG_LING_ENV_HIDE
-    /* Internal SUSFS workers use kernel credentials.  This local allowance
-     * must not classify every kernel mount as a root-manager mount.
-     */
-    if (!((current->flags & PF_KTHREAD) &&
-          uid_eq(current_euid(), GLOBAL_ROOT_UID)) &&
-        !susfs_is_current_ksu_domain()) {
-#else
 	if (!susfs_is_current_ksu_domain()) {
-#endif
 		SUSFS_LOGE("domain is not ksu, restoring the original creds\n");
 		commit_creds(orig_cred);
 		return NULL;
@@ -2521,16 +2512,7 @@ static int susfs_sdcard_monitor_fn(void *data)
 	setup_selinux("u:r:ksu:s0", cred);
 	commit_creds(cred);
 
-#ifdef CONFIG_LING_ENV_HIDE
-    /* Internal SUSFS workers use kernel credentials.  This local allowance
-     * must not classify every kernel mount as a root-manager mount.
-     */
-    if (!((current->flags & PF_KTHREAD) &&
-          uid_eq(current_euid(), GLOBAL_ROOT_UID)) &&
-        !susfs_is_current_ksu_domain()) {
-#else
 	if (!susfs_is_current_ksu_domain()) {
-#endif
 		SUSFS_LOGE("domain is not ksu, exiting the thread\n");
 		return -EINVAL;
 	}

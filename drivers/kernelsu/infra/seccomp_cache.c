@@ -1,6 +1,7 @@
 #include <linux/version.h>
+
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0)
 #include <linux/fs.h>
-#include <linux/nsproxy.h>
 #include <linux/sched/task.h>
 #include <linux/uaccess.h>
 #include <linux/filter.h>
@@ -8,7 +9,6 @@
 #include "klog.h" // IWYU pragma: keep
 #include "infra/seccomp_cache.h"
 
-#ifdef SECCOMP_ARCH_NATIVE_NR
 struct action_cache {
     DECLARE_BITMAP(allow_native, SECCOMP_ARCH_NATIVE_NR);
 #ifdef SECCOMP_ARCH_COMPAT
@@ -64,8 +64,4 @@ void ksu_seccomp_allow_cache(struct seccomp_filter *filter, int nr)
     }
 #endif
 }
-
-#else
-void ksu_seccomp_clear_cache(struct seccomp_filter *filter, int nr) {}
-void ksu_seccomp_allow_cache(struct seccomp_filter *filter, int nr) {}
 #endif

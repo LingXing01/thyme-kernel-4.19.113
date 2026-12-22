@@ -93,6 +93,7 @@ int ling_susfs_reboot(int magic1, int magic2, unsigned int cmd, void __user **ar
     return -EINVAL;
 }
 
+#ifndef CONFIG_KSU
 bool susfs_is_current_ksu_domain(void)
 {
     static u32 sid_cache[4];
@@ -101,22 +102,22 @@ bool susfs_is_current_ksu_domain(void)
     };
     struct task_security_struct *sec = current_cred()->security;
     unsigned int i;
-    /* Before first policy load unknown contexts resolve to kernel SID. */
-    if (!READ_ONCE(selinux_state.initialized)) return false;
     if (!uid_eq(current_euid(), GLOBAL_ROOT_UID) || !capable(CAP_SYS_ADMIN))
         return false;
+    if (current->flags & PF_KTHREAD) return true;
     for (i = 0; i < ARRAY_SIZE(domains); i++) {
         u32 sid = READ_ONCE(sid_cache[i]);
         if (!sid) {
             if (security_context_to_sid(&selinux_state, domains[i], strlen(domains[i]), &sid, GFP_KERNEL))
                 continue;
-            if (sid == SECINITSID_UNLABELED || sid == SECINITSID_KERNEL) continue;
+            if (sid == SECINITSID_UNLABELED) continue;
             WRITE_ONCE(sid_cache[i], sid);
         }
         if (sid == sec->sid) return true;
     }
     return false;
 }
+#endif
 bool ling_susfs_is_manager_uid(void) { return false; }
 static int __init ling_susfs_init(void) { susfs_init(); return 0; }
 late_initcall(ling_susfs_init);
