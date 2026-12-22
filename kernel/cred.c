@@ -483,10 +483,7 @@ int commit_creds(struct cred *new)
 	rcu_assign_pointer(task->real_cred, new);
 	rcu_assign_pointer(task->cred, new);
 #ifdef CONFIG_LING_ENV_HIDE
-    /* UID changes identify app credentials, but do not prove that the
-     * root framework has finished its namespace-unmount sequence.  Keep
-     * NO_SU without claiming UMOUNTED or hiding live lookup paths here.
-     */
+    /* ling_env UID flags do not grant access or detach any real mounts. */
     if (new->uid.val >= 10000) {
         susfs_set_current_proc_no_su();
     } else {

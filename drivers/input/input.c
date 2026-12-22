@@ -434,19 +434,12 @@ static void input_handle_event(struct input_dev *dev,
  * to 'seed' initial state of a switch or initial position of absolute
  * axis, etc.
  */
-#ifdef CONFIG_KSU
-extern bool ksu_input_hook_active;
-extern int ksu_handle_input_handle_event(unsigned int *, unsigned int *, int *);
-#endif
+
 void input_event(struct input_dev *dev,
 		 unsigned int type, unsigned int code, int value)
 {
 	unsigned long flags;
-#ifdef CONFIG_KSU
-    if (unlikely(type == EV_KEY && code == KEY_VOLUMEDOWN &&
-                 READ_ONCE(ksu_input_hook_active)))
-        ksu_handle_input_handle_event(&type, &code, &value);
-#endif
+
 
 	if (is_event_supported(type, dev->evbit, EV_MAX)) {
 

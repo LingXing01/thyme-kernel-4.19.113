@@ -457,14 +457,19 @@ out:
 	return res;
 }
 
-#ifdef CONFIG_KSU_MANUAL_HOOK
+#if defined(CONFIG_KSU_SUSFS)
+extern int ksu_handle_faccessat_user(int *dfd, const char __user **filename_user,
+				   int *mode, int *flags);
+#elif defined(CONFIG_KSU_MANUAL_HOOK)
 extern int ksu_handle_faccessat(int *dfd, const char __user **filename_user,
 			      int *mode, int *flags);
 #endif
 
 SYSCALL_DEFINE3(faccessat, int, dfd, const char __user *, filename, int, mode)
 {
-#ifdef CONFIG_KSU_MANUAL_HOOK
+#if defined(CONFIG_KSU_SUSFS)
+	ksu_handle_faccessat_user(&dfd, &filename, &mode, NULL);
+#elif defined(CONFIG_KSU_MANUAL_HOOK)
 	ksu_handle_faccessat(&dfd, &filename, &mode, NULL);
 #endif
 	return do_faccessat(dfd, filename, mode);
