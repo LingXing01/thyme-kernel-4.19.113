@@ -1,12 +1,5 @@
 
-#ifdef CONFIG_LING_ENV_HIDE
-#include "ling_env_hide.h"
-#define ksu_selinux_hide_active ling_env_active
-#define ksu_selinux_hide_context ling_env_context
-#define ksu_selinux_hide_access ling_env_access
-#define ksu_selinux_hide_validate ling_env_validate
-#define ksu_selinux_hide_status_page ling_env_status_page
-#elif defined(CONFIG_KSU)
+#ifdef CONFIG_KSU
 #include "../../drivers/kernelsu/feature/selinux_hide.h"
 #endif
 /*
@@ -6521,7 +6514,7 @@ static int selinux_setprocattr(const char *name, void *value, size_t size)
 			str[size-1] = 0;
 			size--;
 		}
-#if defined(CONFIG_KSU) || defined(CONFIG_LING_ENV_HIDE)
+#ifdef CONFIG_KSU
         if (!strcmp(name, "current") && ksu_selinux_hide_active()) {
             error = ksu_selinux_hide_validate(value, size);
             if (error)

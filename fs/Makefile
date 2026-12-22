@@ -134,7 +134,3 @@ obj-y				+= exofs/ # Multiple modules
 obj-$(CONFIG_CEPH_FS)		+= ceph/
 obj-$(CONFIG_PSTORE)		+= pstore/
 obj-$(CONFIG_EFIVAR_FS)		+= efivarfs/
-
-obj-$(CONFIG_LING_ENV_HIDE) += ling_susfs_bridge.o
-
-CFLAGS_ling_susfs_bridge.o += -I$(srctree)/security/selinux/include -I$(objtree)/security/selinux -I$(srctree)/security/selinux

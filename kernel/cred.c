@@ -1,6 +1,3 @@
-#ifdef CONFIG_LING_ENV_HIDE
-#include <linux/susfs_def.h>
-#endif
 /* Task credentials management - see Documentation/security/credentials.rst
  *
  * Copyright (C) 2008 Red Hat, Inc. All Rights Reserved.
@@ -482,19 +479,6 @@ int commit_creds(struct cred *new)
 		atomic_inc(&new->user->processes);
 	rcu_assign_pointer(task->real_cred, new);
 	rcu_assign_pointer(task->cred, new);
-#ifdef CONFIG_LING_ENV_HIDE
-    /* UID changes identify app credentials, but do not prove that the
-     * root framework has finished its namespace-unmount sequence.  Keep
-     * NO_SU without claiming UMOUNTED or hiding live lookup paths here.
-     */
-    if (new->uid.val >= 10000) {
-        susfs_set_current_proc_no_su();
-    } else {
-        susfs_clear_current_proc_no_su();
-        susfs_clear_current_proc_umounted();
-    }
-#endif
-
 	if (new->user != old->user)
 		atomic_dec(&old->user->processes);
 	alter_cred_subscribers(old, -2);

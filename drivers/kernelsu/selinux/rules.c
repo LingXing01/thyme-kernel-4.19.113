@@ -1,3 +1,4 @@
+#include "../../../security/selinux/ling_runtime50_policy.h"
 #include "ss/sidtab.h"
 #include "linux/rcupdate.h"
 #include "security.h"
@@ -156,6 +157,12 @@ void apply_kernelsu_rules()
     // Allow system server kill su process
     ksu_allow(db, "system_server", KERNEL_SU_DOMAIN, "process", "getpgid");
     ksu_allow(db, "system_server", KERNEL_SU_DOMAIN, "process", "sigkill");
+
+    if (ling_runtime50_refresh_policy(db)) {
+        pr_err("fixed runtime policy refresh failed before KSU commit\n");
+        ksu_destroy_sepolicy(pol);
+        goto out_unlock;
+    }
 
     if (ksu_policy419_commit(pol)) {
         pr_err("sepolicy changed concurrently; aborting commit\n");

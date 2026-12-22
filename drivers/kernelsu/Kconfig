@@ -45,3 +45,57 @@ config KSU_X86_PATCH_SYSCALL_DISPATCHER
 
 endmenu
 
+config KSU_SUSFS
+	bool "KSU_SUSFS"
+	depends on KSU
+	default y
+
+config KSU_SUSFS_SUS_PATH
+	bool "KSU_SUSFS_SUS_PATH"
+	depends on KSU
+	default y
+
+config KSU_SUSFS_SUS_MOUNT
+	bool "KSU_SUSFS_SUS_MOUNT"
+	depends on KSU
+	default y
+
+config KSU_SUSFS_SUS_KSTAT
+	bool "KSU_SUSFS_SUS_KSTAT"
+	depends on KSU
+	default y
+
+config KSU_SUSFS_SPOOF_UNAME
+	bool "KSU_SUSFS_SPOOF_UNAME"
+	depends on KSU
+	default y
+
+config KSU_SUSFS_ENABLE_LOG
+	bool "KSU_SUSFS_ENABLE_LOG"
+	depends on KSU
+	default y
+
+config KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS
+	bool "KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS"
+	depends on KSU
+	default y
+
+config KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG
+	bool "KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG"
+	depends on KSU
+	default y
+
+config KSU_SUSFS_OPEN_REDIRECT
+	bool "KSU_SUSFS_OPEN_REDIRECT"
+	depends on KSU
+	default y
+
+config KSU_SUSFS_SUS_MAP
+	bool "KSU_SUSFS_SUS_MAP"
+	depends on KSU
+	default y
+
+config KSU_SUSFS_PRIORITY_UID_FILTER
+	bool "KSU_SUSFS_PRIORITY_UID_FILTER"
+	depends on KSU
+	default y

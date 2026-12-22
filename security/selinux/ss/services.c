@@ -1,7 +1,4 @@
 #include "../ling_runtime50_policy.h"
-#ifdef CONFIG_LING_ENV_HIDE
-#include "../ling_env_hide.h"
-#endif
 /*
  * Implementation of the security services.
  *
@@ -2190,9 +2187,6 @@ int security_load_policy(struct selinux_state *state, void *data, size_t len)
 
 		state->ss->sidtab = newsidtab;
 		security_load_policycaps(state);
-#ifdef CONFIG_LING_ENV_HIDE
-        ling_env_capture_policy(data, len);
-#endif
 		state->initialized = 1;
 		seqno = ++state->ss->latest_granting;
 		selinux_complete_init();

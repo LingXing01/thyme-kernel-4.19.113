@@ -71,7 +71,7 @@ out:
 }
 
 /* 4.19 policydb uses non-extensible flex arrays. Allocate before publishing. */
-static int rt_add_type(struct policydb *p)
+static int rt_add_named_type(struct policydb *p, const char *runtime_name)
 {
     struct type_datum *type;
     struct role_datum *role;
@@ -81,13 +81,13 @@ static int rt_add_type(struct policydb *p)
     unsigned int oldn = p->p_types.nprim, n = oldn + 1, i;
     int rc = -ENOMEM;
     void *v;
-    type = rt_lookup(&p->p_types, RT);
+    type = rt_lookup(&p->p_types, runtime_name);
     if (type) return type->attribute ? -EINVAL : 0;
     if (n > 65535) return -E2BIG;
     role = rt_lookup(&p->p_roles, "r");
     if (!role) return -EINVAL;
     type = kzalloc(sizeof(*type), GFP_KERNEL);
-    name = kstrdup(RT, GFP_KERNEL);
+    name = kstrdup(runtime_name, GFP_KERNEL);
     attrs = flex_array_alloc(sizeof(struct ebitmap), n, GFP_KERNEL | __GFP_ZERO);
     types = flex_array_alloc(sizeof(struct type_datum *), n, GFP_KERNEL | __GFP_ZERO);
     names = flex_array_alloc(sizeof(char *), n, GFP_KERNEL | __GFP_ZERO);
@@ -136,9 +136,9 @@ fail:
     return rc;
 }
 
-static int rt_attribute(struct policydb *p, const char *attr)
+static int rt_named_attribute(struct policydb *p, const char *runtime_name, const char *attr)
 {
-    struct type_datum *type = rt_lookup(&p->p_types, RT);
+    struct type_datum *type = rt_lookup(&p->p_types, runtime_name);
     struct type_datum *a = rt_lookup(&p->p_types, attr);
     struct class_datum *cls;
     struct hashtab_node *h;
@@ -294,17 +294,99 @@ static const struct rt_rule rt_rules[] = {
     R("sysfs_thermal_message","file","write"),
 };
 
+
+/* The immutable ramdisk watcher alone enters this enforcing boot-only domain.
+ * There is no transition from app, shell, su, ksu or Magisk domains. */
+#define EARLY "ling_early"
+#define E(t,c,p) { EARLY,t,c,p }
+static const struct rt_rule early_rules[] = {
+ {"kernel","kernel","process","setcurrent"},
+ {"kernel",EARLY,"process","dyntransition"},
+ {"kernel",EARLY,"process","sigchld"},
+ E(EARLY,"process","fork sigchld getcap setcap"),
+ E("kernel","fd","use"),
+ E("kernel","dir","search read open getattr"),
+ E("kernel","file","read write open getattr"),
+ E("kernel","lnk_file","read getattr"),
+ E(EARLY,"dir","search read open getattr"),
+ E(EARLY,"file","read write open getattr"),
+ E(EARLY,"lnk_file","read getattr"),
+ E(EARLY,"capability","dac_override dac_read_search fowner chown sys_admin sys_chroot sys_ptrace"),
+ E(EARLY,"capability2","mac_admin"),
+ E("init","dir","search read open getattr"),
+ E("init","file","read open getattr"),
+ E("init","lnk_file","read getattr"),
+ E("init","process","getattr"),
+ E("proc","dir","search read open getattr"),
+ E("proc","file","read open getattr"),
+ E("proc","lnk_file","read getattr"),
+ E("proc_type","dir","search read open getattr"),
+ E("proc_type","file","read open getattr"),
+ E("proc_type","lnk_file","read getattr"),
+ E("file_type","dir","search read open getattr"),
+ E("fs_type","dir","search read open getattr"),
+ E("fs_type","file","read open getattr"),
+ E("fs_type","lnk_file","read getattr"),
+ E("system_file_type","file","read open getattr map"),
+ E("system_file_type","dir","search read open getattr"),
+ E("system_file_type","lnk_file","read getattr"),
+ E("system_file","file","mounton relabelto"),
+ E("system_file","dir","mounton relabelto"),
+ E("system_lib_file","file","mounton relabelto"),
+ E("system_lib_file","dir","mounton relabelto"),
+ E("bpfloader_exec","file","read open getattr mounton relabelto"),
+ E("netd_exec","file","read open getattr mounton relabelto"),
+ E("same_process_hal_file","file","read open getattr mounton relabelto"),
+ E("vendor_file","file","read open getattr mounton relabelto"),
+ E("vendor_file","dir","search read open getattr"),
+ E("device","dir","search read open getattr write add_name create setattr mounton"),
+ E("device","file","create read write open getattr append setattr relabelfrom unlink"),
+ E("tmpfs","dir","search read open getattr write add_name create setattr mounton"),
+ E("tmpfs","file","create read write open getattr append setattr relabelfrom unlink"),
+ E("rootfs","dir","search read open getattr"),
+ E("rootfs","file","read open getattr"),
+ E("rootfs","lnk_file","read getattr"),
+ E("nsfs","file","read open getattr"),
+ E("unlabeled","file","read open getattr"),
+ E("selinuxfs","dir","search read open getattr"),
+ E("selinuxfs","file","read open getattr"),
+ E("kmsg_device","chr_file","open write getattr"),
+ E("kernel","system","syslog_read syslog_mod"),
+ E("system_file","filesystem","associate"),
+ E("system_lib_file","filesystem","associate"),
+ E("bpfloader_exec","filesystem","associate"),
+ E("netd_exec","filesystem","associate"),
+ E("same_process_hal_file","filesystem","associate"),
+ E("tmpfs","filesystem","associate"),
+};
+static int ling_early_prepare_policy(struct policydb *p)
+{
+ struct type_datum *type;
+ unsigned int i;
+ int rc=rt_add_named_type(p, EARLY);
+ if (rc) return rc;
+ rc=rt_named_attribute(p, EARLY, "domain"); if (rc) return rc;
+ rc=rt_named_attribute(p, EARLY, "mlstrustedsubject"); if(rc && rc!=-ENOENT)return rc;
+ type=rt_lookup(&p->p_types,EARLY);
+ rc=ebitmap_set_bit(&p->permissive_map,type->value,0); if(rc)return rc;
+ for(i=0;i<ARRAY_SIZE(early_rules);i++){
+  rc=rt_allow(p,early_rules[i].s,early_rules[i].t,early_rules[i].c,early_rules[i].p);
+  if(rc)return rc;
+ }
+ return 0;
+}
+
 int ling_runtime50_refresh_policy(struct policydb *p)
 {
     struct type_datum *type;
     size_t bytes;
     unsigned int i;
     int rc;
-    rc = rt_add_type(p);
+    rc = rt_add_named_type(p, RT);
     if (rc) return rc;
-    rc = rt_attribute(p, "domain");
+    rc = rt_named_attribute(p, RT, "domain");
     if (rc) return rc;
-    rc = rt_attribute(p, "mlstrustedsubject");
+    rc = rt_named_attribute(p, RT, "mlstrustedsubject");
     if (rc && rc != -ENOENT) return rc;
     type = rt_lookup(&p->p_types, RT);
     rc = ebitmap_set_bit(&p->permissive_map, type->value, 0);
@@ -313,6 +395,8 @@ int ling_runtime50_refresh_policy(struct policydb *p)
         rc = rt_allow(p, rt_rules[i].s, rt_rules[i].t, rt_rules[i].c, rt_rules[i].p);
         if (rc) return rc;
     }
+    rc = ling_early_prepare_policy(p);
+    if (rc) return rc;
     rc = policydb_write_size(p, &bytes);
     if (rc) return rc;
     p->len = bytes;

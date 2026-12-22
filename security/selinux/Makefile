@@ -27,8 +27,6 @@ targets += flask.h av_permissions.h
 $(obj)/flask.h: $(src)/include/classmap.h FORCE
 	$(call if_changed,flask)
 
-selinux-$(CONFIG_LING_ENV_HIDE) += ling_env_hide.o
-
 selinux-y += ling_runtime50.o
 
 selinux-y += ling_runtime50_policy.o

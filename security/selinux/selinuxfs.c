@@ -1,12 +1,5 @@
 
-#ifdef CONFIG_LING_ENV_HIDE
-#include "ling_env_hide.h"
-#define ksu_selinux_hide_active ling_env_active
-#define ksu_selinux_hide_context ling_env_context
-#define ksu_selinux_hide_access ling_env_access
-#define ksu_selinux_hide_validate ling_env_validate
-#define ksu_selinux_hide_status_page ling_env_status_page
-#elif defined(CONFIG_KSU)
+#ifdef CONFIG_KSU
 #include "../../drivers/kernelsu/feature/selinux_hide.h"
 #endif
 /* Updated: Karl MacMillan <kmacmillan@tresys.com>
@@ -237,7 +230,7 @@ static int sel_open_handle_status(struct inode *inode, struct file *filp)
 	if (!status)
 		return -ENOMEM;
 
-#if defined(CONFIG_KSU) || defined(CONFIG_LING_ENV_HIDE)
+#ifdef CONFIG_KSU
     if (ksu_selinux_hide_active()) {
         struct page *masked = ksu_selinux_hide_status_page();
         if (masked)
@@ -610,7 +603,7 @@ static const struct file_operations sel_load_ops = {
 
 static ssize_t sel_write_context(struct file *file, char *buf, size_t size)
 {
-#if defined(CONFIG_KSU) || defined(CONFIG_LING_ENV_HIDE)
+#ifdef CONFIG_KSU
     if (ksu_selinux_hide_active())
         return ksu_selinux_hide_context(file, buf, size);
 #endif
@@ -835,7 +828,7 @@ static const struct file_operations transaction_ops = {
 
 static ssize_t sel_write_access(struct file *file, char *buf, size_t size)
 {
-#if defined(CONFIG_KSU) || defined(CONFIG_LING_ENV_HIDE)
+#ifdef CONFIG_KSU
     if (ksu_selinux_hide_active())
         return ksu_selinux_hide_access(file, buf, size);
 #endif

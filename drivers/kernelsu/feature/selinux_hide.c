@@ -36,8 +36,8 @@ static void *ksu_symtab_search419(struct symtab *s, const char *name)
 { return hashtab_search(s->table, name); }
 
 static DEFINE_MUTEX(selinux_hide_mutex);
-static bool ksu_selinux_hide_enabled __read_mostly = false;
-static bool ksu_selinux_hide_running __read_mostly = false;
+static bool ksu_selinux_hide_enabled __read_mostly = true;
+static bool ksu_selinux_hide_running __read_mostly = true;
 
 enum sel_inos {
     SEL_ROOT_INO = 2,
